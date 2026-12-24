@@ -66,6 +66,7 @@ let package = Package(
                 "appstores",
                 "AppStoresKit",
                 .product(name: "Configuration", package: "swift-configuration"),
+                .product(name: "HegelTesting", package: "hegel-swift"),
             ],
             swiftSettings: callerIsolation
         ),
@@ -74,6 +75,7 @@ let package = Package(
             name: "AppStoresKitPropertyTests",
             dependencies: [
                 "AppStoresKit",
+                "CZlib",
                 .product(name: "HegelTesting", package: "hegel-swift"),
             ],
             swiftSettings: callerIsolation

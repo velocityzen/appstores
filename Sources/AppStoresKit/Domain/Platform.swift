@@ -7,12 +7,13 @@ public enum Platform: Sendable, Hashable, Codable {
     /// One Apple added since, by its API name.
     case other(String)
 
+    /// Reads Apple's name, or its own ``name``, which it encodes as.
     init(apiName: String) {
         switch apiName {
-            case "IOS": self = .iOS
-            case "MAC_OS": self = .macOS
-            case "TV_OS": self = .tvOS
-            case "VISION_OS": self = .visionOS
+            case "IOS", "iOS": self = .iOS
+            case "MAC_OS", "macOS": self = .macOS
+            case "TV_OS", "tvOS": self = .tvOS
+            case "VISION_OS", "visionOS": self = .visionOS
             default: self = .other(apiName)
         }
     }

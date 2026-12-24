@@ -99,7 +99,7 @@ extension AppStoreConnect {
         let made = instances.map(\.attributes.processingDate).max()
         let reportedThrough = made?.adding(days: -1)
         let yesterday = ReportDay(now(), in: .gmt).adding(days: -1)
-        let days = (reportedThrough ?? yesterday).last(count)
+        let days = (reportedThrough ?? yesterday).last(StatusQuery.dayRange.clamp(count))
         let needed = instances.filter { instance in
             days.first.map { instance.attributes.processingDate > $0 } ?? false
         }
@@ -129,17 +129,17 @@ extension AppStoreConnect {
         return await client.all(
             "v1/analyticsReportInstances/\(id)/segments",
             ["limit": "200"]
-        ) { (document: Document<[Resource<ReportSegmentAttributes>]>) in
-            document.data.map(\.attributes.url)
-        }
-        .flatMapAsync { urls in
+        ) { (document: Document<[Resource<ReportSegmentAttributes>]>) in document.data }
+        .flatMapAsync { segments in
             // The links work for five minutes, so they are followed at once.
-            await urls.traverseAsync { url in
-                await client.download(url).flatMap(CrashReport.counts(in:))
+            await segments.traverseAsync { segment in
+                await client.download(segment.attributes.url).flatMap(CrashReport.counts(in:))
             }
         }
-        .map { $0.flatMap(\.self) }
-        .map { counts in kept(counts, as: name) }
+        .map { segments in
+            // Without a segment the instance is not finished: that is not worth keeping.
+            segments.isEmpty ? [] : kept(segments.flatMap(\.self), as: name)
+        }
     }
 
     /// The rows, once they are in the cache.
@@ -161,7 +161,7 @@ struct ReportInstanceAttributes: Decodable, Sendable {
     let processingDate: ReportDay
 }
 
-struct ReportSegmentAttributes: Decodable {
+struct ReportSegmentAttributes: Decodable, Sendable {
     let url: URL
 }
 

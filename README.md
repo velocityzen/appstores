@@ -139,7 +139,7 @@ Name an app by its name, its bundle ID or its Apple ID. A part of the name is en
 |---|---|
 | `-d`, `--days` | days to show, 1 to 90 |
 | `-w`, `--watch` | refresh until you stop it |
-| `-i`, `--interval` | seconds between refreshes, 60 or more |
+| `-i`, `--interval` | seconds between refreshes, 60 to 86400 |
 | `-c`, `--concurrency` | apps to read at the same time, 1 to 16 |
 | `--json` | print JSON |
 | `--no-color` | plain text |

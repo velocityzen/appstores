@@ -21,12 +21,17 @@ public struct TextReport: Sendable {
 
     /// `Wool  com.example.wool`, after a blank line.
     func heading(_ app: StoreApp) -> [String] {
-        ["", style.paint(app.name.singleLine(), .bold) + "  " + style.dim(app.bundleID)]
+        [
+            "",
+            style.paint(app.name.singleLine(), .bold) + "  " + style.dim(app.bundleID.singleLine()),
+        ]
     }
 
     /// A part that could not be read: faint when it only needs turning on.
     func unavailable(_ what: String, _ error: StoreError) -> String {
-        if case .notSetUp(let action) = error { return line(.quiet, style.dim(action)) }
+        if case .notSetUp(let action) = error {
+            return line(.quiet, style.dim(action.singleLine()))
+        }
         return line(.warning, "\(what): \(error.localizedDescription.singleLine(limit: 300))")
     }
 
@@ -39,7 +44,7 @@ public struct TextReport: Sendable {
     static func money(_ proceeds: [String: Decimal]) -> String {
         proceeds.filter { $0.value != 0 }
             .sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
-            .map { $0.value.formatted(.currency(code: $0.key)) }
+            .map { $0.value.formatted(.currency(code: $0.key)).singleLine() }
             .joined(separator: ", ")
     }
 

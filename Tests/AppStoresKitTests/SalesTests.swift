@@ -32,16 +32,27 @@ struct SalesTests {
         )
     }
 
+    @Test("a number with a comma in it fails, and is not read up to the comma")
+    func groupedNumber() {
+        let report = SalesFixture.report(SalesFixture.row("1F", units: "1,204"))
+        #expect(
+            SalesReport.sales(in: Data(report.utf8))
+                == .failure(.report("Units is \"1,204\", not a number"))
+        )
+    }
+
     @Test(
         "product types count as what Apple says they are",
         arguments: [
-            ("1", SaleKind.download), ("1F", .download), ("F1", .download), ("3F", .redownload),
-            ("7", .update), ("F7", .update), ("IAY", .inAppPurchase), ("IA1-M", .inAppPurchase),
-            ("IA3", .other), ("1-B", .other), ("NEW", .other),
+            (["1", "1F", "1T", "1E", "1EP", "1EU", "F1"], SaleKind.download),
+            (["3", "3F", "3T", "F3"], .redownload),
+            (["7", "7F", "7T", "F7"], .update),
+            (["IA1", "IA1-M", "IA9", "IA9-M", "IAY", "IAY-M", "FI1"], .inAppPurchase),
+            (["IA3", "IA3-M", "1-B", "F1-B", "NEW", "", "1f"], .other),
         ]
     )
-    func kinds(type: String, kind: SaleKind) {
-        #expect(SaleKind(productType: type) == kind)
+    func kinds(types: [String], kind: SaleKind) {
+        for type in types { #expect(SaleKind(productType: type) == kind, "\(type)") }
     }
 
     @Test("an app's totals take in its in-app purchases and refunds, and no other app's")
@@ -134,7 +145,7 @@ struct SalesTests {
             let second = StubTransport(Self.responder)
             let after = try await AppStoreConnect.stubbed(second, cache: cache).sales(last: 2).get()
             #expect(before == after)
-            #expect(first.requests.count == 5)
+            #expect(first.requests.count == 7)
             #expect(second.requests.map { $0.query("filter[reportDate]") } == ["2026-12-23"])
         }
     }

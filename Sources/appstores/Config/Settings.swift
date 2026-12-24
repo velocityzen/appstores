@@ -159,6 +159,7 @@ extension Settings {
     /// A path as a shell reads it: `~` is the home folder, and a relative one starts in
     /// `directory`.
     static func file(_ path: String, directory: URL, home: URL) -> URL {
+        if path == "~" { return home }
         if path.hasPrefix("~/") { return home.appending(path: String(path.dropFirst(2))) }
         return path.hasPrefix("/") ? URL(filePath: path) : directory.appending(path: path)
     }

@@ -151,6 +151,16 @@ struct AnalyticsTests {
         #expect(body.contains(#""ONGOING""#) && body.contains(#""111""#))
     }
 
+    @Test("a name with a line separator or a comma in it does not break the report")
+    func namesWithSeparators() throws {
+        let row = "2026-12-22\tA\u{2028}B, Inc.\t111\t2.5\tiPhone\tiOS 27.2\t3\t5"
+        let tabs = CrashFixture.header + "\r\n" + row + "\r\n"
+        #expect(try CrashReport.counts(in: Data(tabs.utf8)).get().map(\.crashes) == [3])
+        let commas = tabs.replacing("A\u{2028}B, Inc.", with: "\"A\u{2028}B, Inc.\"")
+            .replacing("\t", with: ",")
+        #expect(try CrashReport.counts(in: Data(commas.utf8)).get().map(\.crashes) == [3])
+    }
+
     @Test("a comma-separated report is read too, and a row that is not a report's fails")
     func formats() throws {
         let commas = CrashFixture.report(("2026-12-22", "2.5", 3)).replacing("\t", with: ",")

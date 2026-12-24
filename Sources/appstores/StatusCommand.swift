@@ -17,7 +17,7 @@ struct StatusCommand: AsyncParsableCommand {
 
     @Option(
         name: .shortAndLong,
-        help: "Seconds between refreshes with --watch, at least 60. (default: 300)"
+        help: "Seconds between refreshes with --watch, 60–86400. (default: 300)"
     )
     var interval: Int?
 
@@ -31,8 +31,8 @@ struct StatusCommand: AsyncParsableCommand {
     @OptionGroup var connection: ConnectionOptions
 
     func validate() throws {
-        if let interval, interval < 60 {
-            throw ValidationError("--interval must be at least 60 seconds.")
+        if let interval, !(60...86_400).contains(interval) {
+            throw ValidationError("--interval must be between 60 and 86400 seconds.")
         }
         guard !(query.json && watch) else {
             throw ValidationError("--json and --watch cannot be combined.")

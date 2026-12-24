@@ -17,14 +17,19 @@ public enum StoreError: LocalizedError, Sendable, Equatable {
     case rateLimited
     /// Too many requests too fast; worth retrying after a wait.
     case throttled(retryAfter: Duration?)
-    case server(status: Int, message: String)
+    case server(status: Int, message: String, retryAfter: Duration? = nil)
     case unexpectedStatus(Int, message: String)
     case decoding(String)
     case encoding(String)
     /// A downloaded report is not in the form Apple documents.
     case report(String)
 
+    /// In words, with nothing in a server's message that a terminal would act on.
     public var errorDescription: String? {
+        description.printable
+    }
+
+    private var description: String {
         switch self {
             case .configuration(let reason): "Configuration: \(reason)"
             case .notSetUp(let action): action
@@ -37,7 +42,7 @@ public enum StoreError: LocalizedError, Sendable, Equatable {
             case .rateLimited:
                 "The API key's hourly request quota is spent; it frees up over the next hour."
             case .throttled: "Too many requests at once; try a lower --concurrency."
-            case .server(let status, let message): "Server error \(status): \(message)"
+            case .server(let status, let message, _): "Server error \(status): \(message)"
             case .unexpectedStatus(let status, let message):
                 "Unexpected response \(status): \(message)"
             case .decoding(let reason): "Could not read the response: \(reason)"
@@ -56,7 +61,9 @@ public enum StoreError: LocalizedError, Sendable, Equatable {
 
     /// How long the server asked to wait before retrying.
     public var retryAfter: Duration? {
-        guard case .throttled(let retryAfter) = self else { return nil }
-        return retryAfter
+        switch self {
+            case .throttled(let retryAfter), .server(_, _, let retryAfter): retryAfter
+            default: nil
+        }
     }
 }

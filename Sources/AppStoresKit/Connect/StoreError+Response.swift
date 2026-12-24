@@ -29,7 +29,12 @@ extension StoreError {
             case 429 where error?.code == "RATE_LIMIT_EXCEEDED" || response.isQuotaSpent:
                 self = .rateLimited
             case 429: self = .throttled(retryAfter: response.retryAfter)
-            case 500...: self = .server(status: response.status, message: message)
+            case 500...:
+                self = .server(
+                    status: response.status,
+                    message: message,
+                    retryAfter: response.retryAfter
+                )
             default: self = .unexpectedStatus(response.status, message: message)
         }
     }

@@ -124,6 +124,8 @@ public struct AppSales: Sendable, Hashable, Encodable {
     public var trend: Double? {
         guard let previous, previous.downloads > 0 else { return nil }
         let change = (total.downloads - previous.downloads) / previous.downloads
-        return NSDecimalNumber(decimal: change).doubleValue
+        // By way of its digits, which gives the nearest Double: NSDecimalNumber makes 0.11
+        // into 0.11000000000000001.
+        return Double("\(change)")
     }
 }

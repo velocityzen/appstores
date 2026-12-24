@@ -8,9 +8,12 @@ public struct StatusQuery: Sendable, Hashable {
     /// Whether part of a name is not enough, for a command that changes something.
     public var namesExactly: Bool
     /// How many days of downloads, crashes and reviews to add up.
-    public var days: Int
+    public var days: Int { didSet { days = Self.dayRange.clamp(days) } }
     /// How many apps are read at the same time.
-    public var concurrency: Int
+    public var concurrency: Int { didSet { concurrency = max(1, concurrency) } }
+
+    /// Apple keeps daily reports for a year, and half of them are compared with the others.
+    static let dayRange = 1...180
 
     public init(
         apps: [String] = [],
@@ -20,7 +23,7 @@ public struct StatusQuery: Sendable, Hashable {
     ) {
         self.apps = apps
         self.namesExactly = namesExactly
-        self.days = max(1, days)
+        self.days = Self.dayRange.clamp(days)
         self.concurrency = max(1, concurrency)
     }
 }
@@ -83,5 +86,12 @@ public struct StatusSnapshot: Encodable, Sendable, Equatable {
 
     public func json() -> Result<String, StoreError> {
         JSONCoding.encode(self)
+    }
+}
+
+extension ClosedRange {
+    /// The nearest value in the range.
+    func clamp(_ value: Bound) -> Bound {
+        Swift.min(Swift.max(value, lowerBound), upperBound)
     }
 }

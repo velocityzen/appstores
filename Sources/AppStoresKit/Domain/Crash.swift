@@ -1,7 +1,7 @@
 import Foundation
 
 /// A crash a TestFlight tester sent, which comes with a full crash log.
-public struct TestFlightCrash: Sendable, Hashable, Encodable {
+public struct TestFlightCrash: Sendable, Hashable, Encodable, Identifiable {
     public let id: String
     public let createdAt: Date
     /// What the tester wrote.
@@ -12,7 +12,8 @@ public struct TestFlightCrash: Sendable, Hashable, Encodable {
     public let platform: Platform?
     /// How long the app had run.
     public let uptime: TimeInterval?
-    /// The build that crashed; nil when it is older than the builds read with it.
+    /// The build that crashed: `2.5 (118)`, or `(118)` when it is older than the builds read
+    /// with it.
     public let build: String?
 
     public init(

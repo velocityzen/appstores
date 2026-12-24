@@ -92,6 +92,20 @@ struct WatchedApp: Sendable {
         if !versionsFail { lastState = state }
     }
 
+    /// One app with these builds, or none that could be read, and these crashes.
+    static func snapshot(builds: [Build]? = [], crashes: [String] = []) -> StatusSnapshot {
+        let status = AppStatus(
+            app: .acorn,
+            versions: Reading(.success([])),
+            builds: Reading(builds.map { .success($0) } ?? .failure(.rateLimited)),
+            sales: Reading(.failure(.rateLimited)),
+            storeCrashes: Reading(.failure(.rateLimited)),
+            testFlightCrashes: Reading(.success(crashes.map(crash))),
+            reviews: Reading(.success([]))
+        )
+        return StatusSnapshot(apps: [status], days: 7, quota: nil, fetchedAt: .noon)
+    }
+
     static func crash(_ id: String) -> TestFlightCrash {
         TestFlightCrash(
             id: id,
@@ -139,6 +153,88 @@ struct KnownStatusProperties {
                 tc,
                 from: WatchedApp(failureRate: failureRate, window: window, gapRate: gapRate)
             )
+        }
+    }
+
+    /// A watch says a build when it first shows and each time its processing moves on, once.
+    ///
+    /// Model: the processing of each build when it was last read.
+    @Test(.hegel(testCases: 300))
+    func builds() throws {
+        try property(reaching: ["a new build", "processing moved on", "not read"]) { tc in
+            let states = Gen<Build.Processing?>.optional(
+                .element(of: [Build.Processing.processing, .valid, .failed])
+            )
+            let refreshes = try #draw(
+                .array(of: .optional(.array(of: states, count: 0...3)), count: 1...6),
+                from: tc
+            )
+            var known = KnownStatus()
+            var model: [String: Build.Processing?]?
+            for refresh in refreshes {
+                let builds = refresh.map { states in
+                    states.enumerated().map { index, state in
+                        Build(
+                            id: "\(index)",
+                            version: "2.5",
+                            number: "\(index)",
+                            platform: .iOS,
+                            processing: state,
+                            uploadedAt: nil
+                        )
+                    }
+                }
+                let changes = known.record(WatchedApp.snapshot(builds: builds))
+                let said = changes.compactMap { change -> Build? in
+                    if case .build(let build) = change.event { build } else { nil }
+                }
+                guard let builds else {
+                    try tc.event("not read")
+                    #expect(said.isEmpty)
+                    continue
+                }
+                let expected = builds.filter { build in
+                    guard let model else { return false }
+                    return model[build.id].map { $0 != build.processing } ?? true
+                }
+                #expect(said == expected)
+                for build in expected {
+                    try tc.event(model?[build.id] == nil ? "a new build" : "processing moved on")
+                }
+                model = (model ?? [:]).merging(builds.map { ($0.id, $0.processing) }) { $1 }
+            }
+        }
+    }
+
+    /// The log shows the newest changes first, at most as many as fit, and marks as new those
+    /// of the last refresh. Clearing it empties it.
+    @Test(.hegel(testCases: 300))
+    func log() throws {
+        try property(reaching: ["cleared", "more than fit"]) { tc in
+            // How many crashes come with each refresh, or nil for a press of `r`.
+            let steps = try #draw(.array(of: .optional(.int(in: 0...12)), count: 1...8), from: tc)
+            let log = ChangeLog()
+            _ = log.record(WatchedApp.snapshot(crashes: []))
+            var crashes: [String] = []
+            var shown: [String] = []
+            for step in steps {
+                guard let count = step else {
+                    log.clear()
+                    shown = []
+                    try tc.event("cleared")
+                    continue
+                }
+                let new = (0..<count).map { "C\(crashes.count + $0)" }
+                crashes = new + crashes
+                if new.count + shown.count > ChangeLog.capacity { try tc.event("more than fit") }
+                shown = Array((new + shown).prefix(ChangeLog.capacity))
+                let watched = log.record(WatchedApp.snapshot(crashes: crashes))
+                let said = watched.changes.compactMap { change -> String? in
+                    if case .crash(let crash) = change.event { crash.id } else { nil }
+                }
+                #expect(said == shown)
+                #expect(watched.newCount == new.count)
+            }
         }
     }
 }

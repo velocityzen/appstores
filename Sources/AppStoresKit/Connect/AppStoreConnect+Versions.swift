@@ -4,18 +4,16 @@ import Foundation
 extension AppStoreConnect {
     /// The versions on the App Store or on their way there, by platform, older first.
     public func versions(of app: StoreApp) async -> Result<[AppVersion], StoreError> {
-        await client.document(
+        await client.all(
             "v1/apps/\(app.id)/appStoreVersions",
             [
                 "fields[appStoreVersions]":
                     "platform,versionString,appVersionState,createdDate,appStoreVersionPhasedRelease",
                 "fields[appStoreVersionPhasedReleases]": "phasedReleaseState,currentDayNumber",
                 "include": "appStoreVersionPhasedRelease",
-                "limit": "50",
-            ],
-            as: [Resource<VersionAttributes>].self
-        )
-        .map { document in
+                "limit": "200",
+            ]
+        ) { (document: Document<[Resource<VersionAttributes>]>) in
             let releases = document.included("appStoreVersionPhasedReleases")
             return document.data.map { version in
                 AppVersion(
@@ -24,8 +22,8 @@ extension AppStoreConnect {
                         .flatMap { releases[$0] }
                 )
             }
-            .current
         }
+        .map(\.current)
     }
 
     /// The latest builds, newest first.

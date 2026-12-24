@@ -1,7 +1,7 @@
 import Foundation
 
 /// A review a customer wrote on the App Store. Ratings without words are not among them.
-public struct Review: Sendable, Hashable, Encodable {
+public struct Review: Sendable, Hashable, Encodable, Identifiable {
     public let id: String
     /// 1 to 5 stars.
     public let rating: Int

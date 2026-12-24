@@ -32,19 +32,24 @@ extension String {
     func singleLine(limit: Int? = nil) -> String {
         let clean = printable.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         guard let limit, clean.count > limit else { return clean }
-        return clean.prefix(max(0, limit - 1)) + "…"
+        return limit > 0 ? clean.prefix(limit - 1) + "…" : ""
     }
 
-    /// The text without control characters other than line breaks and tabs.
+    /// The text without control characters other than tabs and line breaks, of which every
+    /// kind becomes a line feed.
     public var printable: String {
-        String(
-            String.UnicodeScalarView(
-                unicodeScalars.filter { scalar in
-                    scalar == "\n" || scalar == "\t"
-                        || scalar.properties.generalCategory != .control
-                }
-            )
-        )
+        // An array first: a text that grows by each character is copied each time.
+        let scalars = flatMap { character -> [Unicode.Scalar] in
+            switch character {
+                case "\r\n", "\r", "\u{0B}", "\u{0C}", "\u{85}": ["\n"]
+                default:
+                    character.unicodeScalars.filter { scalar in
+                        scalar == "\n" || scalar == "\t"
+                            || scalar.properties.generalCategory != .control
+                    }
+            }
+        }
+        return String(UnicodeScalarView(scalars))
     }
 
     func padded(to width: Int) -> String {

@@ -26,7 +26,7 @@ extension TextReport {
         let asTaken = TextReport(style: style, now: taken)
         return [
             asTaken.render(watched), "",
-            style.paint("⚠ \(error.localizedDescription)", .yellow),
+            style.paint("⚠ \(error.localizedDescription.singleLine())", .yellow),
             style.dim(
                 "Showing the apps as of \(time(taken)) · retrying, last attempt \(time(lastAttempt))"
             ),
@@ -90,7 +90,7 @@ extension TextReport {
             .joined(separator: " · ")
         return line(
             Mark.of(version.state),
-            "\(version.platform.name) \(version.number) \(style.dim(details))"
+            "\(version.title) \(style.dim(details.singleLine()))"
         )
     }
 
@@ -109,7 +109,7 @@ extension TextReport {
         ]
         .compactMap(\.self)
         .joined(separator: " · ")
-        return line(Mark.of(build), "build \(build.title) \(style.dim(details))")
+        return line(Mark.of(build), "build \(build.title.singleLine()) \(style.dim(details))")
     }
 
     func salesLine(_ sales: AppSales) -> String {
@@ -141,8 +141,9 @@ extension TextReport {
 
     /// `+12%` in green, `-8%` in red, and a faint `0%`.
     func trend(_ change: Double) -> String {
-        guard abs(change) >= 0.005 else { return style.dim("0%") }
-        let text = change.formatted(
+        let rounded = (change * 100).rounded() / 100
+        guard rounded != 0 else { return style.dim("0%") }
+        let text = rounded.formatted(
             .percent.precision(.fractionLength(0)).sign(strategy: .always())
         )
         return style.paint(text, change < 0 ? .red : .green)
@@ -162,7 +163,7 @@ extension TextReport {
             return line(.fine, "no App Store crashes" + style.dim(" · through \(through.short)"))
         }
         let versions = crashes.ranked(by: \.version).prefix(3)
-            .map { "\($0.name): \($0.crashes.formatted())" }
+            .map { "\($0.name.singleLine()): \($0.crashes.formatted())" }
             .joined(separator: ", ")
         let bars = Sparkline.draw(crashes.perDay.map(Double.init))
         return line(
@@ -187,7 +188,8 @@ extension TextReport {
             [crash.platform?.name, version].compactMap(\.self).joined(separator: " ")
         }
         let device = [crash.deviceModel, system].compactMap(\.self).joined(separator: ", ")
-        return (crash.build.map { " in \($0)" } ?? "") + (device.isEmpty ? "" : " on \(device)")
+        return (crash.build.map { " in \($0.singleLine())" } ?? "")
+            + (device.isEmpty ? "" : " on \(device.singleLine())")
     }
 
     func reviewsLine(_ reviews: [Review]) -> String {
@@ -203,5 +205,12 @@ extension TextReport {
                     " · latest \(Self.stars(latest.rating))\(title), \(ago(latest.createdAt))"
                 )
         )
+    }
+}
+
+extension AppVersion {
+    /// `iOS 2.5`
+    var title: String {
+        "\(platform.name) \(number)".singleLine()
     }
 }

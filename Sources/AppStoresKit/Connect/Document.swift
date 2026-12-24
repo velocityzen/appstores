@@ -12,7 +12,7 @@ struct Document<Content: Decodable>: Decodable {
     let links: Links?
 }
 
-struct Resource<Attributes: Decodable>: Decodable {
+struct Resource<Attributes: Decodable>: Decodable, Identifiable {
     let id: String
     let attributes: Attributes
     let relationships: [String: Relationship]?

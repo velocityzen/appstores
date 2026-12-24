@@ -57,7 +57,7 @@ extension TextReport {
 
     private func countries(_ countries: [AppSales.Country]) -> [String] {
         guard !countries.isEmpty else { return [] }
-        let top = countries.prefix(10).map { "\($0.code) \($0.downloads.formatted())" }
+        let top = countries.prefix(10).map { "\($0.code.singleLine()) \($0.downloads.formatted())" }
             .joined(separator: " · ")
         let more = countries.count > 10 ? " · \(countries.count - 10) more" : ""
         return ["", "  " + style.dim("Downloads by country: ") + top + style.dim(more)]
@@ -88,7 +88,7 @@ extension TextReport {
 
     /// `    by device   iPhone: 30 · iPad: 12`
     private func ranking(_ part: String, _ ranked: [(name: String, crashes: Int)]) -> [String] {
-        let shown = ranked.prefix(8).map { "\($0.name): \($0.crashes.formatted())" }
+        let shown = ranked.prefix(8).map { "\($0.name.singleLine()): \($0.crashes.formatted())" }
             .joined(separator: " · ")
         let more = ranked.count > 8 ? " · \(ranked.count - 8) more" : ""
         return ["    " + style.dim("by \(part)".padded(to: 12)) + shown + style.dim(more)]
@@ -99,7 +99,7 @@ extension TextReport {
         return [line(.bad, counted(crashes.count, "TestFlight crash", "TestFlight crashes"))]
             + crashes.flatMap { crash in
                 [
-                    "    \(ago(crash.createdAt).padded(to: 8)) \(crash.id)"
+                    "    \(ago(crash.createdAt).padded(to: 8)) \(crash.id.singleLine())"
                         + style.dim(
                             place(crash)
                                 + (crash.uptime.map { ", after \(Elapsed.format($0))" } ?? "")
@@ -121,9 +121,12 @@ extension TextReport {
     }
 
     private func reviewLines(_ review: Review) -> [String] {
-        let by = [review.nickname?.singleLine(limit: 40), review.territory, ago(review.createdAt)]
-            .compactMap(\.self)
-            .joined(separator: " · ")
+        let by = [
+            review.nickname?.singleLine(limit: 40), review.territory?.singleLine(),
+            ago(review.createdAt),
+        ]
+        .compactMap(\.self)
+        .joined(separator: " · ")
         let title = (review.title ?? "").singleLine()
         let text = (review.body ?? "").printable.split(whereSeparator: \.isNewline)
         return [

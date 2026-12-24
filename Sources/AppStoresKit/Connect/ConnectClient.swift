@@ -51,20 +51,30 @@ struct ConnectClient: Sendable {
     /// The items of a list, page after page, each page turned into items by `read`. Stops after
     /// the last page, or after the first one `isEnough` accepts: a list sorted newest first
     /// need not be read past the dates asked for.
-    func all<Content: Decodable, Item>(
+    ///
+    /// An item is there once, also when a new one moved it to the next page meanwhile.
+    func all<Content: Decodable, Item: Identifiable>(
         _ path: String,
         _ query: [String: String],
         read: (Document<Content>) -> [Item],
         until isEnough: ([Item]) -> Bool = { _ in false }
     ) async -> Result<[Item], StoreError> {
         var items: [Item] = []
+        var known: Set<Item.ID> = []
+        var visited: Set<URL> = []
         var next: URL? = url(path, query)
-        while let url = next {
+        while let url = next, visited.insert(url).inserted {
             let page = await document(at: url, as: Content.self)
             guard case .success(let document) = page else { return page.map { _ in [] } }
             let found = read(document)
-            items += found
-            next = isEnough(found) ? nil : document.links?.next.flatMap(onThisHost)
+            items += found.filter { known.insert($0.id).inserted }
+            next = nil
+            if let link = document.links?.next, !isEnough(found) {
+                guard let page = onThisHost(link) else {
+                    return .failure(.invalidURL(link.absoluteString))
+                }
+                next = page
+            }
         }
         return .success(items)
     }
@@ -86,7 +96,8 @@ struct ConnectClient: Sendable {
     /// A gzipped report on the storage service a segment links to. The link is signed already,
     /// so the request goes without the API token, which that host must not see.
     func download(_ url: URL) async -> Result<Data, StoreError> {
-        await send(HTTPRequest(url: url))
+        let request = HTTPRequest(url: url)
+        return await retrying(request) { await transport.send(request) }
             .flatMap { Gzip.unpacked($0.body) }
     }
 
@@ -112,25 +123,31 @@ struct ConnectClient: Sendable {
 
     /// Sends a request with the API token.
     private func signed(_ request: HTTPRequest) async -> Result<HTTPResponse, StoreError> {
-        await tokens.token()
-            .map { token in
-                var request = request
-                request.headers["Authorization"] = "Bearer \(token)"
-                return request
-            }
-            .flatMapAsync { await send($0) }
-            .tap(meter.record)
+        await retrying(request) {
+            // Each attempt takes the token anew: one can expire while a retry waits.
+            await tokens.token()
+                .map { token in
+                    var request = request
+                    request.headers["Authorization"] = "Bearer \(token)"
+                    return request
+                }
+                .flatMapAsync { await transport.send($0) }
+                .tap(meter.record)
+        }
     }
 
-    /// Sends a request, again after a transient failure. A POST is sent once: a lost answer
-    /// does not say whether it was carried out.
-    private func send(_ request: HTTPRequest) async -> Result<HTTPResponse, StoreError> {
+    /// Sends a request with `attempt`, again after a transient failure. A POST is sent once: a
+    /// lost answer does not say whether it was carried out.
+    private func retrying(
+        _ request: HTTPRequest,
+        _ attempt: () async -> Result<HTTPResponse, StoreError>
+    ) async -> Result<HTTPResponse, StoreError> {
         await withRetry(
             retryPolicy,
             while: { $0.isTransient && request.method == "GET" },
             requestedDelay: \.retryAfter
         ) {
-            await transport.send(request).flatMap(Self.check)
+            await attempt().flatMap(Self.check)
         }
     }
 
@@ -138,9 +155,15 @@ struct ConnectClient: Sendable {
         response.isSuccess ? .success(response) : .failure(StoreError(response: response))
     }
 
-    /// A next page elsewhere is not followed: the request for it carries the token.
-    private func onThisHost(_ url: URL) -> URL? {
-        url.host() == baseURL.host() && url.port == baseURL.port && url.scheme == baseURL.scheme
-            ? url : nil
+    /// The page a link names, asked of this host whatever host the link has: the request for it
+    /// carries the token.
+    private func onThisHost(_ link: URL) -> URL? {
+        guard
+            let link = URLComponents(url: link, resolvingAgainstBaseURL: true),
+            var page = URLComponents(url: baseURL, resolvingAgainstBaseURL: true)
+        else { return nil }
+        page.percentEncodedPath = link.percentEncodedPath
+        page.percentEncodedQuery = link.percentEncodedQuery
+        return page.url
     }
 }

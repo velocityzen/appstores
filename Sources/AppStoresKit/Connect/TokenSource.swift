@@ -14,6 +14,7 @@ final class TokenSource: Sendable {
 
     struct Token: Sendable {
         let text: String
+        let issuedAt: Date
         let expiresAt: Date
     }
 
@@ -29,7 +30,10 @@ final class TokenSource: Sendable {
     func token() -> Result<String, StoreError> {
         let now = now()
         return current.withLock { current in
-            if let current, current.expiresAt.timeIntervalSince(now) > Self.margin {
+            // A clock that was set back would leave a token Apple takes for one not issued yet.
+            if let current, current.issuedAt <= now,
+                current.expiresAt.timeIntervalSince(now) > Self.margin
+            {
                 return .success(current.text)
             }
             return Self.sign(key, at: now)
@@ -53,6 +57,7 @@ final class TokenSource: Sendable {
             let signature = try key.privateKey.signature(for: Data(signed.utf8))
             return Token(
                 text: signed + "." + base64URL(signature.rawRepresentation),
+                issuedAt: Date(timeIntervalSince1970: TimeInterval(issuedAt)),
                 expiresAt: Date(timeIntervalSince1970: TimeInterval(expiresAt))
             )
         }

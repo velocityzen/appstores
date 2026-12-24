@@ -1,7 +1,7 @@
 import Foundation
 
 /// A version of an app on the App Store, or on its way there.
-public struct AppVersion: Sendable, Hashable, Encodable {
+public struct AppVersion: Sendable, Hashable, Encodable, Identifiable {
     public let id: String
     public let platform: Platform
     /// `2.4.1`
@@ -119,7 +119,17 @@ extension [AppVersion] {
     /// What is worth showing: for each platform, the version on the App Store and any newer
     /// one on its way.
     var current: [AppVersion] {
-        filter { $0.state.stage != .past }
+        let live = Dictionary(
+            filter { $0.state.stage == .live }
+                .map { ($0.platform, $0.createdAt ?? .distantPast) },
+            uniquingKeysWith: { Swift.min($0, $1) }
+        )
+        return filter { $0.state.stage != .past }
+            .filter { version in
+                guard let createdAt = version.createdAt, let live = live[version.platform]
+                else { return true }
+                return createdAt >= live
+            }
             .sorted { lhs, rhs in
                 lhs.platform == rhs.platform
                     ? (lhs.createdAt ?? .distantPast) < (rhs.createdAt ?? .distantPast)

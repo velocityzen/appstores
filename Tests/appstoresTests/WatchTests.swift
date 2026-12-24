@@ -64,7 +64,7 @@ struct WatchScreenTests {
     @Test("the keys work in either case, and other bytes do nothing")
     func keys() {
         #expect("rRqQ".utf8.map(WatchKey.init) == [.clearChanges, .clearChanges, .quit, .quit])
-        #expect(WatchKey(UInt8(ascii: "x")) == nil)
+        #expect((UInt8.min...UInt8.max).compactMap(WatchKey.init).count == 4)
         #expect(screen.hint(WatchKey.allCases) == "r clear changes · q quit")
     }
 

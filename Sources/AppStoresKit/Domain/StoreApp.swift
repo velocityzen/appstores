@@ -1,7 +1,7 @@
 import Foundation
 
 /// An app in App Store Connect.
-public struct StoreApp: Sendable, Hashable, Encodable {
+public struct StoreApp: Sendable, Hashable, Encodable, Identifiable {
     /// Its Apple ID, the number in its App Store link.
     public let id: String
     public let name: String
@@ -25,8 +25,7 @@ public struct StoreApp: Sendable, Hashable, Encodable {
 extension StoreApp {
     /// Whether `text` is its Apple ID, bundle ID or name, without regard to case.
     func isNamed(_ text: String) -> Bool {
-        id == text || bundleID.lowercased() == text.lowercased()
-            || name.lowercased() == text.lowercased()
+        id == text || bundleID.caseless == text.caseless || name.caseless == text.caseless
     }
 
     /// Whether `text` is part of its name or bundle ID.
@@ -59,5 +58,13 @@ extension StoreApp {
             "no app matches \"\(name)\"; "
                 + (known.isEmpty ? "the API key sees no apps" : "the apps are \(known)")
         )
+    }
+}
+
+extension String {
+    /// The same for every spelling in capitals and small letters: `straße` is `STRASSE`, and a
+    /// Greek word ends in one kind of sigma.
+    fileprivate var caseless: String {
+        lowercased().uppercased()
     }
 }

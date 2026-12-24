@@ -9,8 +9,7 @@ enum SalesReport {
     }
 
     static func sales(in table: ReportTable) -> Result<[Sale], StoreError> {
-        guard !table.rows.isEmpty else { return .success([]) }
-        return flatten(
+        flatten(
             table.column("Product Type Identifier"),
             table.column("Units"),
             table.column("Developer Proceeds"),

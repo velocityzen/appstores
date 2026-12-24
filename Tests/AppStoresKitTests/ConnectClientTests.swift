@@ -36,7 +36,7 @@ struct ConnectClientTests {
     }
 
     @Test(
-        "a next page on another host, port or scheme is not asked for: the token would go there",
+        "a next page with another host, port or scheme is asked of this host: the token goes along",
         arguments: [
             "https://evil.example.com/v1/apps?cursor=2",
             "https://api.appstoreconnect.apple.com:8443/v1/apps?cursor=2",
@@ -48,8 +48,9 @@ struct ConnectClientTests {
             request.query("cursor") == nil ? Self.apps("1", next: next) : Self.apps("2")
         }
         let apps = try await AppStoreConnect.stubbed(transport).apps().get()
-        #expect(apps.map(\.id) == ["1"])
-        #expect(transport.requests.count == 1)
+        #expect(apps.map(\.id) == ["1", "2"])
+        let page = "https://api.appstoreconnect.apple.com/v1/apps?cursor=2"
+        #expect(transport.requests.last?.url.absoluteString == page)
     }
 
     @Test("a GET is sent again after a server error, a POST is not")

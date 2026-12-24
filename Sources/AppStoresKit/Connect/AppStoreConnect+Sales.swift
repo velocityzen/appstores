@@ -12,6 +12,8 @@ extension AppStoreConnect {
     static let salesDelay = 3
     /// How many reports are downloaded at the same time.
     static let reportConcurrency = 8
+    /// What the cache holds for a day without sales, which has no report.
+    static let noSales = Data("no sales\n".utf8)
 
     /// The sales reports for the last `count` days that have one and for as many before them,
     /// oldest first. Apple puts out a day's report the next morning, Pacific Time.
@@ -26,11 +28,12 @@ extension AppStoreConnect {
             )
         }
         let yesterday = ReportDay(now(), in: ReportDay.salesTimeZone).adding(days: -1)
-        return await yesterday.last(count * 2 + 1)
+        let count = StatusQuery.dayRange.clamp(count)
+        return await yesterday.last(count * 2 + Self.salesDelay)
             .traverseAsync(concurrency: Self.reportConcurrency) { day in
                 await sales(on: day, vendor: vendorNumber, age: yesterday.number - day.number)
             }
-            .map { $0.compactMap(\.self) }
+            .map { $0.compactMap(\.self).suffix(count * 2) }
     }
 
     /// One day's sales, or nil when its report is not out yet. `age` is how many days before
@@ -41,8 +44,11 @@ extension AppStoreConnect {
         age: Int
     ) async -> Result<DailySales?, StoreError> {
         let name = "sales/\(vendor)/\(day)"
-        if let data = cache.data(name), case .success(let sales) = SalesReport.sales(in: data) {
-            return .success(DailySales(day: day, sales: sales))
+        if let data = cache.data(name) {
+            if data == Self.noSales { return .success(DailySales(day: day, sales: [])) }
+            if case .success(let sales) = SalesReport.sales(in: data) {
+                return .success(DailySales(day: day, sales: sales))
+            }
         }
         let report = await client.report(
             "v1/salesReports",
@@ -67,7 +73,7 @@ extension AppStoreConnect {
 
     /// Apple answers 404 both for a day without sales and for a report that is not out yet,
     /// and tells them apart only in words. A recent day counts as without sales only when the
-    /// message says so.
+    /// message says so, and only then is an older one kept as such.
     private func noReport(
         on day: ReportDay,
         message: String,
@@ -75,8 +81,9 @@ extension AppStoreConnect {
         name: String
     ) -> DailySales? {
         let isSettled = age >= Self.salesDelay
-        guard isSettled || message.localizedCaseInsensitiveContains("no sales") else { return nil }
-        if isSettled { cache.store(Data(), as: name) }
+        let saysNoSales = message.localizedCaseInsensitiveContains("no sales")
+        guard isSettled || saysNoSales else { return nil }
+        if isSettled, saysNoSales { cache.store(Self.noSales, as: name) }
         return DailySales(day: day, sales: [])
     }
 }

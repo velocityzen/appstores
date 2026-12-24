@@ -16,8 +16,7 @@ enum CrashReport {
     }
 
     static func counts(in table: ReportTable) -> Result<[CrashCount], StoreError> {
-        guard !table.rows.isEmpty else { return .success([]) }
-        return flatten(
+        flatten(
             table.column("Date"),
             table.column("App Version"),
             table.column("Device"),
@@ -49,13 +48,15 @@ enum CrashReport {
         }
     }
 
+    /// The count in a column, up to a limit no real one comes near, so that any number of them
+    /// can be added up.
     static func whole(
         _ row: [Substring],
         _ column: Int,
         _ name: String
     ) -> Result<Int, StoreError> {
         .fromOptional(
-            Int(row.text(column)),
+            Int(row.text(column)).flatMap { (0...Int(Int32.max)).contains($0) ? $0 : nil },
             error: .report("\(name) is \"\(row.text(column))\", not a whole number")
         )
     }

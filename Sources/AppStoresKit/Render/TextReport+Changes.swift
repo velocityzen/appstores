@@ -33,9 +33,10 @@ extension Change {
     func summary(_ report: TextReport) -> String {
         switch event {
             case .version(let version, _):
-                "\(version.platform.name) \(version.number) is \(version.state.phrase)"
+                "\(version.title) is \(version.state.phrase.singleLine())"
             case .build(let build):
-                "build \(build.title)" + (build.processing.map { " is \($0.phrase)" } ?? "")
+                "build \(build.title.singleLine())"
+                    + (build.processing.map { " is \($0.phrase)" } ?? "")
             case .crash(let crash): "TestFlight crash\(report.place(crash))"
             case .review(let review):
                 "\(TextReport.stars(review.rating)) "
