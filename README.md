@@ -135,17 +135,17 @@ appstores analytics              # which apps have analytics reports
 
 Name an app by its name, its bundle ID or its Apple ID. A part of the name is enough, except in `analytics enable`, which changes your account.
 
-| Option | Effect |
-|---|---|
-| `-d`, `--days` | days to show, 1 to 90 |
-| `-w`, `--watch` | refresh until you stop it |
-| `-i`, `--interval` | seconds between refreshes, 60 to 86400 |
-| `-c`, `--concurrency` | apps to read at the same time, 1 to 16 |
-| `--json` | print JSON |
-| `--no-color` | plain text |
-| `--no-cache` | keep no reports on disk |
-| `--no-program-status` | send no status to the terminal |
-| `--config` | a file to read in place of `./.appstores` |
+| Option                | Effect                                    |
+| --------------------- | ----------------------------------------- |
+| `-d`, `--days`        | days to show, 1 to 90                     |
+| `-w`, `--watch`       | refresh until you stop it                 |
+| `-i`, `--interval`    | seconds between refreshes, 60 to 86400    |
+| `-c`, `--concurrency` | apps to read at the same time, 1 to 16    |
+| `--json`              | print JSON                                |
+| `--no-color`          | plain text                                |
+| `--no-cache`          | keep no reports on disk                   |
+| `--no-program-status` | send no status to the terminal            |
+| `--config`            | a file to read in place of `./.appstores` |
 
 In JSON, a part that the tool cannot read is `{"unavailable": "the reason"}`.
 
@@ -167,20 +167,20 @@ The first source that sets a value wins:
 4. `.appstores` in the current folder, or the file that you give with `--config`
 5. `~/.appstores`
 
-| Name in a file | Name in the environment | Default |
-|---|---|---|
-| `asc.key_id` | `ASC_KEY_ID` | none, necessary |
-| `asc.issuer_id` | `ASC_ISSUER_ID` | none, necessary for a team key |
-| `asc.key_path` | `ASC_KEY_PATH` | the folders where Apple's tools look |
-| none | `ASC_KEY` | the text of the key file |
-| `asc.vendor_number` | `ASC_VENDOR_NUMBER` | none |
-| `apps` | `APPSTORES_APPS` | all apps |
-| `days` | `APPSTORES_DAYS` | `7` |
-| `interval` | `APPSTORES_INTERVAL` | `300` |
-| `concurrency` | `APPSTORES_CONCURRENCY` | `4` |
-| `color` | `APPSTORES_COLOR` | on in a terminal, unless `NO_COLOR` is set |
-| `program_status` | `APPSTORES_PROGRAM_STATUS` | `true` |
-| `cache` | `APPSTORES_CACHE` | `true` |
+| Name in a file      | Name in the environment    | Default                                    |
+| ------------------- | -------------------------- | ------------------------------------------ |
+| `asc.key_id`        | `ASC_KEY_ID`               | none, necessary                            |
+| `asc.issuer_id`     | `ASC_ISSUER_ID`            | none, necessary for a team key             |
+| `asc.key_path`      | `ASC_KEY_PATH`             | the folders where Apple's tools look       |
+| none                | `ASC_KEY`                  | the text of the key file                   |
+| `asc.vendor_number` | `ASC_VENDOR_NUMBER`        | none                                       |
+| `apps`              | `APPSTORES_APPS`           | all apps                                   |
+| `days`              | `APPSTORES_DAYS`           | `7`                                        |
+| `interval`          | `APPSTORES_INTERVAL`       | `300`                                      |
+| `concurrency`       | `APPSTORES_CONCURRENCY`    | `4`                                        |
+| `color`             | `APPSTORES_COLOR`          | on in a terminal, unless `NO_COLOR` is set |
+| `program_status`    | `APPSTORES_PROGRAM_STATUS` | `true`                                     |
+| `cache`             | `APPSTORES_CACHE`          | `true`                                     |
 
 `apps` is a list with commas: `apps=Acorn, Harbor`. An unknown name in a file is an error. A file cannot hold the key text, only the path to the key file.
 
@@ -281,13 +281,3 @@ The release workflow then does these steps:
 - It removes `release.md` from `main`. Pull before you write the next notes.
 
 A tag without a `release.md` releases nothing. A tag with a suffix, such as `0.2.0-beta.1`, makes a pre-release. If you change the Swift version of the Linux job, change the image, `SDK_URL` and `SDK_SHA256` together.
-
-If the repository has all five of these secrets, the workflow signs the macOS program and Apple notarizes it. With none of them, the program ships unsigned. With only some of them, the release fails.
-
-| Secret | Holds |
-|---|---|
-| `DEVELOPER_ID_P12` | the Developer ID Application `.p12` file, in base64 |
-| `DEVELOPER_ID_P12_PASSWORD` | the password of that file |
-| `NOTARY_KEY` | the `.p8` file of an App Store Connect API key, as text or in base64 |
-| `NOTARY_KEY_ID` | the ID of that key |
-| `NOTARY_ISSUER` | the issuer ID |
