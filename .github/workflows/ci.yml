@@ -72,9 +72,10 @@ jobs:
         uses: velocityzen/actions/swift-test@b20afd382ff553ba3b801cf7b391f6f3a62ba34c # v1.1.0
 
       # The command line parses and its help renders: the cheapest check that
-      # the binary a release would ship starts at all.
+      # the binary a release would ship starts at all. It is the one built
+      # above: `swift run` plans the build again, and that crashed on Linux.
       - name: Run appstores --help
-        run: swift run appstores --help
+        run: '"$(swift build --show-bin-path)/appstores" --help'
 
   # Nothing in appstores is meant to be macOS-only; this keeps it so.
   linux:
@@ -107,4 +108,4 @@ jobs:
         uses: velocityzen/actions/swift-test@b20afd382ff553ba3b801cf7b391f6f3a62ba34c # v1.1.0
 
       - name: Run appstores --help
-        run: swift run appstores --help
+        run: '"$(swift build --show-bin-path)/appstores" --help'
