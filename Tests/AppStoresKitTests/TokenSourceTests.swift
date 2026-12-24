@@ -1,10 +1,15 @@
-import CryptoKit
 import FP
 import Foundation
 import Synchronization
 import Testing
 
 @testable import AppStoresKit
+
+#if canImport(CryptoKit)
+    import CryptoKit
+#else
+    import Crypto
+#endif
 
 @Suite("Tokens")
 struct TokenSourceTests {

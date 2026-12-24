@@ -56,6 +56,11 @@ let package = Package(
             name: "AppStoresKitTests",
             dependencies: [
                 "AppStoresKit",
+                .product(
+                    name: "Crypto",
+                    package: "swift-crypto",
+                    condition: .when(platforms: [.linux])
+                ),
                 .product(name: "FPRetry", package: "fp-swift"),
             ],
             swiftSettings: callerIsolation
@@ -65,6 +70,11 @@ let package = Package(
             dependencies: [
                 "appstores",
                 "AppStoresKit",
+                .product(
+                    name: "Crypto",
+                    package: "swift-crypto",
+                    condition: .when(platforms: [.linux])
+                ),
                 .product(name: "Configuration", package: "swift-configuration"),
                 .product(name: "HegelTesting", package: "hegel-swift"),
             ],
@@ -76,6 +86,11 @@ let package = Package(
             dependencies: [
                 "AppStoresKit",
                 "CZlib",
+                .product(
+                    name: "Crypto",
+                    package: "swift-crypto",
+                    condition: .when(platforms: [.linux])
+                ),
                 .product(name: "HegelTesting", package: "hegel-swift"),
             ],
             swiftSettings: callerIsolation

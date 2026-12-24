@@ -1,8 +1,13 @@
-import CryptoKit
 import FPRetry
 import Foundation
 
 @testable import AppStoresKit
+
+#if canImport(CryptoKit)
+    import CryptoKit
+#else
+    import Crypto
+#endif
 
 extension APIKey {
     /// A key made for each test run, so no private key is in the repository.
