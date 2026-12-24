@@ -40,7 +40,7 @@ API quota 3,412/3,500 an hour
 
 ## Install
 
-You need Swift 6.4 on macOS 27. The code also has Linux support, but no one has built it there yet.
+You need Swift 6.4, on macOS 27 or on Linux. On Linux, you also need the `zlib1g-dev` package, which the `swift` Docker images include.
 
 ```bash
 swift build -c release
@@ -264,3 +264,30 @@ The property tests in `Tests/AppStoresKitPropertyTests` use [Hegel](https://hege
 ```bash
 HEGEL_DEFAULT_PROFILE=nightly HEGEL_TEST_CASES_SCALE=50 swift test --filter AppStoresKitPropertyTests
 ```
+
+CI (tests that GitHub runs) starts on each push to `main` and on each pull request. It runs the lint, then builds and tests on macOS 27 and on Linux (x86_64 and aarch64). [zizmor](https://zizmor.sh) audits each change to the workflows.
+
+### Release a version
+
+1. Write the release notes in `release.md`, and commit the file to `main`.
+2. Tag that commit with the version, for example `git tag 0.1.0`.
+3. Push the commit and the tag, for example `git push origin main 0.1.0`.
+
+The release workflow then does these steps:
+
+- It tests the commit of the tag.
+- It builds for Apple silicon and for Linux. The Linux programs are static, so they need only CA certificates (the list of authorities that HTTPS trusts).
+- It publishes a GitHub release with the archives and their `.sha256` files.
+- It removes `release.md` from `main`. Pull before you write the next notes.
+
+A tag without a `release.md` releases nothing. A tag with a suffix, such as `0.2.0-beta.1`, makes a pre-release. If you change the Swift version of the Linux job, change the image, `SDK_URL` and `SDK_SHA256` together.
+
+If the repository has all five of these secrets, the workflow signs the macOS program and Apple notarizes it. With none of them, the program ships unsigned. With only some of them, the release fails.
+
+| Secret | Holds |
+|---|---|
+| `DEVELOPER_ID_P12` | the Developer ID Application `.p12` file, in base64 |
+| `DEVELOPER_ID_P12_PASSWORD` | the password of that file |
+| `NOTARY_KEY` | the `.p8` file of an App Store Connect API key, as text or in base64 |
+| `NOTARY_KEY_ID` | the ID of that key |
+| `NOTARY_ISSUER` | the issuer ID |

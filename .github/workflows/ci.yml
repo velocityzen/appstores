@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# The jobs only read the repository; none of them needs a write token.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Swift is swift.org's, installed by velocityzen/actions' setup-swift.
+jobs:
+  # When a change touches .github, zizmor audits the workflows and actions
+  # first; every other job waits for it.
+  zizmor:
+    name: zizmor
+    uses: velocityzen/actions/.github/workflows/zizmor.yml@b20afd382ff553ba3b801cf7b391f6f3a62ba34c # v1.1.0
+
+  lint:
+    name: Lint
+    needs: zizmor
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # swift-format comes with the toolchain, so it is pinned with it.
+      - name: Set up Swift
+        uses: velocityzen/actions/setup-swift@b20afd382ff553ba3b801cf7b391f6f3a62ba34c # v1.1.0
+        with:
+          swift-version: "6.4"
+
+      - name: swift-format (lint mode, strict)
+        run: swift format lint --recursive --strict --configuration .swift-format Package.swift Sources Tests
+
+  macos:
+    name: Test macOS
+    needs: zizmor
+    # Package.swift needs macOS 27, which only the xcode-27 image (a public
+    # preview) runs; macos-26 can't launch what it builds.
+    runs-on: xcode-27
+    env:
+      # The SDK swift.org's toolchain builds against, so a change of the
+      # image's default Xcode cannot change it.
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Swift
+        uses: velocityzen/actions/setup-swift@b20afd382ff553ba3b801cf7b391f6f3a62ba34c # v1.1.0
+        with:
+          swift-version: "6.4"
+
+      - name: Resolve dependencies
+        run: swift package resolve
+
+      - name: Build
+        run: swift build -v
+
+      - name: Test
+        uses: velocityzen/actions/swift-test@b20afd382ff553ba3b801cf7b391f6f3a62ba34c # v1.1.0
+
+      # The command line parses and its help renders: the cheapest check that
+      # the binary a release would ship starts at all.
+      - name: Run appstores --help
+        run: swift run appstores --help
+
+  # Nothing in appstores is meant to be macOS-only; this keeps it so.
+  linux:
+    name: Test Linux ${{ matrix.arch }}
+    needs: zizmor
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    container:
+      image: swift:6.4
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Resolve dependencies
+        run: swift package resolve
+
+      - name: Build
+        run: swift build -v
+
+      - name: Test
+        uses: velocityzen/actions/swift-test@b20afd382ff553ba3b801cf7b391f6f3a62ba34c # v1.1.0
+
+      - name: Run appstores --help
+        run: swift run appstores --help
