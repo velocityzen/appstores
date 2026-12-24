@@ -1,0 +1,8 @@
+# Hegel settings for the property tests in Tests/AppStoresKitPropertyTests.
+#
+# On a CI server, Hegel uses its shipped `ci` profile, which sees the same inputs on every
+# run. A scheduled run can select `nightly` to try new inputs, and more of them:
+#
+#   HEGEL_DEFAULT_PROFILE=nightly HEGEL_TEST_CASES_SCALE=50 swift test --filter AppStoresKitPropertyTests
+[profiles.nightly]
+derandomize = false

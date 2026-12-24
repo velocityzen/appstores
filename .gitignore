@@ -1,0 +1,9 @@
+.build/
+.swiftpm/
+.DS_Store
+*.xcodeproj
+.env
+.appstores
+*.p8
+*.secrets
+.hegel/
